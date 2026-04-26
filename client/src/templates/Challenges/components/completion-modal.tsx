@@ -98,10 +98,9 @@ function CompletionModal({
     // leak URL objects.
     if (downloadURL) URL.revokeObjectURL(downloadURL);
     if (challengeFiles?.length) {
-      const blob = new Blob(
-        [zipSync(buildZipEntries(challengeFiles)).buffer as ArrayBuffer],
-        { type: 'application/zip' }
-      );
+      const blob = new Blob([zipSync(buildZipEntries(challengeFiles))], {
+        type: 'application/zip'
+      });
       setDownloadURL(URL.createObjectURL(blob));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
