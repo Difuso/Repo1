@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import translations from '../client/i18n/locales/english/translations.json';
 import { authedRequest } from './utils/request';
 import { allowTrailingSlash } from './utils/url';
+import { clearEditor, focusEditor } from './utils/editor';
 
 const nextChallengeURL =
   '/learn/data-analysis-with-python/data-analysis-with-python-projects/demographic-data-analyzer';
@@ -191,5 +192,52 @@ test.describe('Challenge Completion Modal Tests (Signed In)', () => {
   }) => {
     await page.keyboard.press('Meta+Enter');
     await expect(page).toHaveURL(nextChallengeURL);
+  });
+});
+
+test.describe('Solution Download', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Only chromium allows us to use the clipboard API.'
+  );
+
+  const challenge = {
+    url: '/learn/javascript-algorithms-and-data-structures/basic-javascript/declare-a-read-only-variable-with-the-const-keyword',
+    solution: `const FCC = "freeCodeCamp";\n// Change this line\nlet fact = "is cool!";\n// Change this line\nfact = "is awesome!";\nconsole.log(FCC, fact);\n// Change this line`
+  };
+
+  test.beforeEach(async ({ page, isMobile, browserName, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(challenge.url);
+    await focusEditor({ page, isMobile });
+    await clearEditor({ page, browserName });
+    await page.evaluate(
+      async contents => await navigator.clipboard.writeText(contents),
+      challenge.solution
+    );
+    await page.keyboard.press('ControlOrMeta+V');
+    await page.getByRole('button', { name: 'Check Your Code' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'visible' });
+  });
+
+  test('download link has a .zip filename', async ({ page }) => {
+    const downloadLink = page.getByRole('link', {
+      name: translations.learn['download-solution']
+    });
+    await expect(downloadLink).toBeVisible();
+    const downloadAttr = await downloadLink.getAttribute('download');
+    expect(downloadAttr).toMatch(/\.zip$/);
+  });
+
+  test('clicking the download link triggers a zip file download', async ({
+    page
+  }) => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page
+        .getByRole('link', { name: translations.learn['download-solution'] })
+        .click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.zip$/);
   });
 });

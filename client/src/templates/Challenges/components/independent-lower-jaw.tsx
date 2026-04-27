@@ -88,7 +88,7 @@ const mapDispatchToProps = {
 interface IndependentLowerJawProps {
   openHelpModal: () => void;
   openResetModal: () => void;
-  executeChallenge: () => void;
+  executeChallenge: (options?: { showCompletionModal: boolean }) => void;
   askSocrates: () => void;
   saveChallenge: () => void;
   tests: Test[];
@@ -161,7 +161,7 @@ export function IndependentLowerJaw({
   const handleCheckButtonClick = () => {
     setWasCheckButtonClicked(true);
     setShowSocratesResults(false);
-    executeChallenge();
+    executeChallenge({ showCompletionModal: true });
   };
 
   const isMacOS = navigator.userAgent.includes('Mac OS');
